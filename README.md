@@ -1,6 +1,15 @@
 # Weather Intelligence
 
+**Project author:** Sourav S.  
+**Assessment context:** Software Engineer Intern – AI/ML Technical Assessment
+
 A full-stack weather application that retrieves real-time weather data using the Open-Meteo API, stores search history in a database, and provides a responsive frontend interface.
+
+## About Product Manager Accelerator
+
+Product Manager Accelerator (PMA) is an education and career-development organization that supports product management professionals at different stages of their careers, from students pursuing entry-level roles to experienced product leaders. Its programs focus on developing product-management and leadership skills through career guidance, training, interview preparation, mentorship, and a professional community. This description is paraphrased from the [Product Manager Accelerator LinkedIn page](https://www.linkedin.com/school/pmaccelerator/).
+
+This project was prepared by **Sourav S.** as part of the Software Engineer Intern – AI/ML technical assessment. The project is an independent assessment submission and does not imply product endorsement by PMA.
 
 ## Problem Statement
 
@@ -32,8 +41,9 @@ Build a weather application that allows users to search for weather by city name
 - Pytest (testing)
 
 ### Database
-- Supabase PostgreSQL
-- SQLAlchemy ORM with connection pooling
+- SQLite is the default database for local development and the configuration used for this assessment.
+- SQLAlchemy ORM manages persistence.
+- The PostgreSQL driver is included, and a PostgreSQL database can be configured through `DATABASE_URL`; a hosted Supabase database is not currently configured.
 
 ### External API
 - Open-Meteo Geocoding API (city to coordinates)
@@ -47,9 +57,8 @@ Build a weather application that allows users to search for weather by city name
 - Lucide React (icons)
 
 ### Deployment
-- Backend: Render
-- Frontend: Vercel
-- Database: Supabase PostgreSQL
+- The assessment application is configured for local development; it is not currently deployed to Render or Vercel.
+- Render and Vercel configuration files are included as deployment starting points.
 
 ## Project Directory Structure
 
@@ -112,9 +121,7 @@ weather-intelligence/
 
 - Python 3.13+
 - Node.js 18+
-- Supabase PostgreSQL account (for production)
-- Render account (for backend deployment)
-- Vercel account (for frontend deployment)
+- No hosted database or cloud account is required for local development.
 
 ## Local Installation
 
@@ -145,17 +152,14 @@ weather-intelligence/
    cp .env.example .env  # macOS/Linux
    ```
 
-5. Edit `.env` and set your `DATABASE_URL` (Supabase PostgreSQL):
-   ```
-   DATABASE_URL="postgresql+psycopg://user:password@host:port/dbname"
-   ```
+5. For local development, the default SQLite database is used automatically. You can leave `DATABASE_URL` unset. To use PostgreSQL instead, set a valid PostgreSQL connection URL in `.env`.
 
 6. Run the backend:
    ```bash
    uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
    ```
 
-7. Access the API at `http://localhost:8000` and Swagger docs at `http://localhost:8000/docs`
+7. Access the API at `http://127.0.0.1:8001` and Swagger docs at `http://127.0.0.1:8001/docs`
 
 ### Frontend
 
@@ -171,7 +175,7 @@ weather-intelligence/
 
 3. Create a `.env.local` file:
    ```
-   NEXT_PUBLIC_API_URL=http://localhost:8000
+   NEXT_PUBLIC_API_URL=http://127.0.0.1:8001
    ```
 
 4. Run the development server:
@@ -199,7 +203,7 @@ weather-intelligence/
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `NEXT_PUBLIC_API_URL` | Backend API base URL | `http://localhost:8000` |
+| `NEXT_PUBLIC_API_URL` | Backend API base URL | `http://127.0.0.1:8001` |
 
 ## Database Setup
 
@@ -236,12 +240,13 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 | POST | `/api/v1/weather/search` | Search weather by city |
 | GET | `/api/v1/weather/` | List weather records (paginated) |
 | GET | `/api/v1/weather/{id}` | Get single weather record |
+| PUT | `/api/v1/weather/{id}` | Update a saved record by fetching weather for a new city |
 | DELETE | `/api/v1/weather/{id}` | Delete weather record |
 
 ### Example Request
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/weather/search \
+curl -X POST http://127.0.0.1:8001/api/v1/weather/search \
   -H "Content-Type: application/json" \
   -d '{"city": "London"}'
 ```
@@ -287,14 +292,7 @@ cd backend
 python -m pytest tests/ -v
 ```
 
-**Test Results**: All 21 tests pass covering:
-- Root and health endpoints
-- Weather search (success, validation errors, city not found)
-- Weather list (empty, pagination, city filter)
-- Single record retrieval (found, not found)
-- Record deletion (success, not found)
-- Weather service (geocoding success/failure, data normalization)
-- Database operations (create, read, update, delete)
+The test suite covers root and health endpoints, weather search and validation, history listing and filtering, individual record retrieval, create/update/delete operations, geocoding and weather-service failures, and database operations. Run the command above to see the current test count and results.
 
 ### Frontend Type Check
 
@@ -395,9 +393,11 @@ Retrieve a specific weather record by ID.
 
 Delete a weather record by ID. Returns 204 on success.
 
-## Screenshots
+## Project Information
 
-*Coming soon - deploy the application and capture screenshots of the dashboard, search results, and search history.*
+- **Author:** Sourav S.
+- **Organization information:** See [About Product Manager Accelerator](#about-product-manager-accelerator) above.
+- **Weather data provider:** [Open-Meteo](https://open-meteo.com/).
 
 ## Future Improvements
 
