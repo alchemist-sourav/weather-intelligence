@@ -1,6 +1,5 @@
 from typing import List
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
@@ -35,12 +34,10 @@ async def search_weather(
         weather_data = await service.get_weather_by_coordinates(
             latitude=geocoded["latitude"],
             longitude=geocoded["longitude"],
-            city=city,
+            city=geocoded.get("name", city),
         )
     except service.WeatherServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
-    except httpx.HTTPStatusError:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Weather service unavailable")
 
     db_record = models.WeatherRecord(
         city=weather_data["city"],
@@ -142,17 +139,12 @@ async def put_weather_record(
         weather_data = await service.get_weather_by_coordinates(
             latitude=geocoded["latitude"],
             longitude=geocoded["longitude"],
-            city=city,
+            city=geocoded.get("name", city),
         )
     except service.WeatherServiceError as exc:
         raise HTTPException(
             status_code=exc.status_code,
             detail=exc.detail,
-        )
-    except httpx.HTTPStatusError:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Weather service unavailable",
         )
     # Update the existing database record
     record.city = weather_data["city"]

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { Search, Cloud, Sun, Wind, Droplet, Trash2, RefreshCw, AlertCircle, CheckCircle } from "lucide-react"
-import { api } from "@/lib/api"
+import { api, ApiError } from "@/lib/api"
 import {
   WeatherRecord,
   WeatherListResponse,
@@ -134,8 +134,9 @@ export default function Home() {
       setSuccess(`Weather data retrieved for ${weather.city}`)
       setHistory([weather, ...history.filter((h) => h.id !== weather.id)])
     } catch (err) {
-      const apiError = err as Error
-      setError(apiError.message || "Failed to retrieve weather data")
+      const apiError = err as ApiError
+      const status = apiError.status ? ` (${apiError.status})` : ""
+      setError(`${apiError.message || "Failed to retrieve weather data"}${status}`)
       setCurrentWeather(null)
     } finally {
       setLoading(false)
@@ -158,8 +159,9 @@ export default function Home() {
       }
       setSuccess("Record deleted successfully")
     } catch (err) {
-      const apiError = err as Error
-      setError(apiError.message || "Failed to delete record")
+      const apiError = err as ApiError
+      const status = apiError.status ? ` (${apiError.status})` : ""
+      setError(`${apiError.message || "Failed to delete record"}${status}`)
     }
   }
 
@@ -353,6 +355,7 @@ export default function Home() {
                           e.stopPropagation()
                           handleDelete(record.id)
                         }}
+                        aria-label={`Delete weather record for ${record.city}`}
                         className="text-gray-400 hover:text-red-600 transition-colors p-1"
                       >
                         <Trash2 className="w-4 h-4" />
