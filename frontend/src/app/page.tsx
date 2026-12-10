@@ -369,11 +369,32 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="bg-white border-t border-gray-200 py-6 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <footer className="bg-white border-t border-gray-200 py-8 mt-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
           <p className="text-center text-sm text-gray-500">
             Weather Intelligence &bull; Powered by Open-Meteo API
           </p>
+          <p className="text-center text-sm font-medium text-gray-700">
+            Built by Sourav S. &bull; Software Engineer Intern – AI/ML Technical Assessment
+          </p>
+          <div className="max-w-3xl mx-auto text-center">
+            <h2 className="text-sm font-semibold text-gray-800">About Product Manager Accelerator</h2>
+            <p className="mt-1 text-sm leading-6 text-gray-600">
+              Product Manager Accelerator supports product management professionals at different career stages,
+              from students pursuing entry-level roles to experienced product leaders. Its programs focus on
+              product-management and leadership skills through career guidance, training, interview preparation,
+              mentorship, and a professional community.
+              {" "}
+              <a
+                href="https://www.linkedin.com/school/pmaccelerator/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-blue-600 hover:text-blue-700 underline"
+              >
+                Learn about PM Accelerator
+              </a>
+            </p>
+          </div>
         </div>
       </footer>
     </div>
