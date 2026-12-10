@@ -117,6 +117,69 @@ def get_weather_record(
     return record
 
 
+@router.put(
+    "/{weather_id}",
+    response_model=schemas.WeatherResponse,
+    summary="Update a weather record",
+    description="Update a saved weather record by re-fetching weather data for its city.",
+)
+async def put_weather_record(
+    weather_id: int,
+    weather_request: schemas.LocationSearchRequest,
+    db: Session = Depends(get_db),
+):
+    record = db.query(models.WeatherRecord).filter(models.WeatherRecord.id == weather_id).first()
+
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Weather record not found",
+        )
+    city = weather_request.city
+    # Resolve the updated city
+    try:
+        geocoded = await service.geocode_city(city)
+        weather_data = await service.get_weather_by_coordinates(
+            latitude=geocoded["latitude"],
+            longitude=geocoded["longitude"],
+            city=city,
+        )
+    except service.WeatherServiceError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail,
+        )
+    except httpx.HTTPStatusError:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Weather service unavailable",
+        )
+    # Update the existing database record
+    record.city = weather_data["city"]
+    record.country = geocoded.get("country", "")
+    record.latitude = weather_data["latitude"]
+    record.longitude = weather_data["longitude"]
+    record.temperature = weather_data["temperature"]
+    record.feels_like = weather_data["feels_like"]
+    record.humidity = weather_data["humidity"]
+    record.wind_speed = weather_data["wind_speed"]
+    record.weather_code = weather_data["weather_code"]
+    record.weather_description = weather_data["weather_description"]
+    record.pressure = weather_data.get("pressure")
+    record.air_quality = None
+    record.raw_api_response = weather_data.get("raw_api_response")
+    try:
+        db.commit()
+        db.refresh(record)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database error while updating weather record",
+        )
+    return record
+
+
 @router.delete(
     "/{weather_id}",
     status_code=status.HTTP_204_NO_CONTENT,

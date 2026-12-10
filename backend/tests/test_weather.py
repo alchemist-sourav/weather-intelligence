@@ -276,6 +276,114 @@ class TestWeatherSingleRecord:
         assert response.status_code == 404
 
 
+class TestWeatherUpdate:
+    def create_record(self, db_session):
+        record = WeatherRecord(
+            city="Kollam",
+            country="India",
+            latitude=8.89,
+            longitude=76.63,
+            temperature=30.0,
+            feels_like=31.0,
+            humidity=80,
+            wind_speed=5.0,
+            weather_code=2,
+            weather_description="Partly cloudy",
+            pressure=1012.0,
+            raw_api_response={},
+        )
+        db_session.add(record)
+        db_session.commit()
+        db_session.refresh(record)
+        return record
+
+    def test_update_weather_record_success(self, client, db_session):
+        record = self.create_record(db_session)
+        record_id = record.id
+        geocoded = {
+            "name": "Alappuzha",
+            "latitude": 9.4981,
+            "longitude": 76.3388,
+            "country": "India",
+        }
+        weather_data = {
+            "city": "Alappuzha",
+            "latitude": 9.4981,
+            "longitude": 76.3388,
+            "temperature": 29.0,
+            "feels_like": 30.0,
+            "humidity": 75,
+            "wind_speed": 4.5,
+            "weather_code": 1,
+            "weather_description": "Mainly clear",
+            "pressure": 1013.0,
+            "raw_api_response": {},
+        }
+        with patch(
+            "app.api.v1.endpoints.weather.service.geocode_city",
+            new_callable=AsyncMock,
+            return_value=geocoded,
+        ), patch(
+            "app.api.v1.endpoints.weather.service.get_weather_by_coordinates",
+            new_callable=AsyncMock,
+            return_value=weather_data,
+        ):
+            response = client.put(
+                f"/api/v1/weather/{record_id}",
+                json={"city": "Alappuzha"},
+            )
+        assert response.status_code == 200
+        assert response.json()["city"] == "Alappuzha"
+        assert response.json()["temperature"] == 29.0
+        assert response.json()["id"] == record_id
+        updated_record = (
+            db_session.query(WeatherRecord)
+            .filter(WeatherRecord.id == record_id)
+            .first()
+        )
+        db_session.expire_all()
+        updated_record = (
+            db_session.query(WeatherRecord)
+            .filter(WeatherRecord.id == record_id)
+            .first()
+        )
+        assert updated_record.city == "Alappuzha"
+        assert updated_record.temperature == 29.0
+
+    def test_update_weather_record_not_found(self, client):
+        response = client.put(
+            "/api/v1/weather/999",
+            json={"city": "Alappuzha"},
+        )
+        assert response.status_code == 404
+
+    def test_update_weather_record_empty_city(self, client, db_session):
+        record = self.create_record(db_session)
+        response = client.put(
+            f"/api/v1/weather/{record.id}",
+            json={"city": "   "},
+        )
+        assert response.status_code == 422
+
+    def test_update_weather_record_service_failure(self, client, db_session):
+        from app.services.weather_service import WeatherServiceError
+
+        record = self.create_record(db_session)
+        with patch(
+            "app.api.v1.endpoints.weather.service.geocode_city",
+            new_callable=AsyncMock,
+            side_effect=WeatherServiceError(
+                "Geocoding service unavailable",
+                status_code=502,
+            ),
+        ):
+            response = client.put(
+                f"/api/v1/weather/{record.id}",
+                json={"city": "Alappuzha"},
+            )
+        assert response.status_code == 502
+
+
 class TestWeatherService:
     @patch("app.services.weather_service.httpx.AsyncClient")
     def test_geocode_city_success(self, mock_client_class):
